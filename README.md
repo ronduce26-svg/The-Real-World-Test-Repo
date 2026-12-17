@@ -12,8 +12,15 @@ Chaque tâche est une issue. Son étape est donnée par un label :
 |---|---|
 | `status:todo` | À faire |
 | `status:in-progress` | En cours |
+| `status:review` | PR ouverte, en relecture |
 | `status:blocked` | Bloquée (dire pourquoi dans l'issue) |
 
 Une issue fermée est terminée.
 
 Priorité : `priority:high`, `priority:medium`, `priority:low`.
+
+Type : `type:feature`, `type:bug`, `type:chore`, `type:docs`.
+
+## Agents IA
+
+Les règles de suivi pour les agents IA sont dans [`GITHUB_ISSUES_GUIDE.md`](GITHUB_ISSUES_GUIDE.md). À donner à l'agent au début de chaque session.

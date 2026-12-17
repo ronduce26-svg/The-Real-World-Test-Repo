@@ -4,12 +4,16 @@ about: Une tâche du projet
 labels: status:todo
 ---
 
-## Objectif
+## Context
+Why this exists, in one to three sentences.
 
-Ce qui doit être vrai une fois la tâche finie.
+## Goal
+What is true when this is done. One sentence.
 
-## Critères de fin
-
+## Acceptance criteria
 - [ ] 
+
+## Out of scope
+
 
 ## Notes
