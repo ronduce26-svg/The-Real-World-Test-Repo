@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --radius-sm: calc(var(--radius) * .6);
+  --radius-md: calc(var(--radius) * .8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #f4f7fb;
+  --card: #111c2e;
+  --card-foreground: #f4f7fb;
+  --popover: #111c2e;
+  --popover-foreground: #f4f7fb;
+  --primary: #f4f7fb;
+  --primary-foreground: #0b1220;
+  --secondary: #18263a;
+  --secondary-foreground: #f4f7fb;
+  --muted: #18263a;
+  --muted-foreground: #a8b3c3;
+  --accent: #e8a020;
+  --accent-foreground: #0b1220;
+  --border: rgba(244,247,251,.13);
+  --input: rgba(244,247,251,.16);
+  --ring: #e8a020;
+  --destructive: #e56b6f;
+  --radius: .75rem;
+}
+
+* { @apply border-border; }
+html { scroll-behavior: smooth; background: var(--background); }
+body { @apply bg-background text-foreground antialiased; }
+::selection { background: var(--accent); color: var(--accent-foreground); }
+.glass { background: color-mix(in srgb, var(--card) 72%, transparent); border: 1px solid rgba(244,247,251,.14); backdrop-filter: blur(18px); }
+.grid-texture { background-image: linear-gradient(rgba(244,247,251,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(244,247,251,.035) 1px, transparent 1px); background-size: 48px 48px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+@layer base { button, a { @apply outline-ring/50 focus-visible:outline-2 focus-visible:outline-offset-2; } }
