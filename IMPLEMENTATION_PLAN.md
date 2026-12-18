@@ -418,6 +418,8 @@ Chaque phase se termine quand : les migrations sont appliquées en environnement
 
 ### Phase 1 : socle Supabase, comptes et rôles (4 à 6 jours)
 
+> **Remplacée par [`PHASE_1_AUTH_PROFILES.md`](PHASE_1_AUTH_PROFILES.md).** Nouvel ordre : toutes les tables, puis inscription et connexion, puis rôles (premier admin créé à la main), puis tableaux de bord maquettes admin et client. Les tables listées dans les phases 2 à 6 sont donc créées dès la phase 1 ; ces phases n'ajoutent plus que les fonctions, les pages et les tâches. Le texte ci-dessous est conservé pour mémoire.
+
 Reprendre ce qui existe dans `Ducev1` (`feature/4-rental-saas`) : migrations `profiles` et avatars, clients Supabase, middleware, pages de connexion. Adapter les rôles (`user`, `client`, `staff`, `admin`) et statuts (`active`, `rejected`, `suspended`, `banned`).
 - Tables : `profiles`, `login_events`, `account_events`, `admin_audit_log`, `settings`, `notifications`
 - Auth Hook (rôle et statut dans le JWT), triggers de protection des colonnes sensibles
