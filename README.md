@@ -7,6 +7,7 @@ Le suivi se fait dans les issues de ce repo. Le tableau GitHub Project "The Real
 ## Contenu
 
 - [`beaulieu-demo/`](beaulieu-demo/) : site démo de Beaulieu Gestion Locative (Next.js).
+- [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) : plan du backend Supabase et des espaces client et admin.
 
 ## Suivi
 
