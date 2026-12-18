@@ -100,6 +100,8 @@ Copy `.env.example` to `.env.local` and fill it with `API_URL`, `PUBLISHABLE_KEY
 | `pnpm db:start` | Starts local Supabase (Docker) |
 | `pnpm db:stop` | Stops it |
 | `pnpm db:reset` | Recreates the local database from the migrations |
+| `pnpm db:test` | Runs the pgTAP database tests |
+| `pnpm db:types` | Regenerates `lib/database.types.ts` from the local database |
 
 `next dev` generates `AGENTS.md` and `CLAUDE.md` in `beaulieu-demo/`. They are committed on purpose.
 
