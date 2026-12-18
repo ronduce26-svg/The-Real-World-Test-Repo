@@ -23,6 +23,6 @@ npx pnpm@9 dev
 
 Puis ouvrir http://localhost:3000.
 
-## État connu
+## Vérifications
 
-`next.config.mjs` ignore les erreurs TypeScript au build (`ignoreBuildErrors: true`). `npx tsc --noEmit` en signale deux, dans `components/site-app.tsx`.
+Le build contrôle les types TypeScript : une erreur de type fait échouer `pnpm build`.
