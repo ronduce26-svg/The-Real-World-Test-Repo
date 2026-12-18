@@ -1,31 +1,102 @@
 # The Real World Test
 
-Repo de travail du projet **The Real World Test**.
+Working repo for **Beaulieu Gestion Locative**, a property management company for owners of multiplexes and small buildings in Laval, Montréal-Nord and the Rive-Nord (Québec).
 
-Le suivi se fait dans les issues de ce repo. Le tableau GitHub Project "The Real World Test" les affiche automatiquement.
+## What this is
 
-## Contenu
+Today the repo holds the company's **marketing site**: a static Next.js demo (built with v0) whose only conversion is a free portfolio audit request. Nothing is stored: the audit form shows a confirmation and sends nothing.
 
-- [`beaulieu-demo/`](beaulieu-demo/) : site démo de Beaulieu Gestion Locative (Next.js).
-- [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) : plan du backend Supabase et des espaces client et admin.
+The next step is a **portal** on top of it, planned in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md):
 
-## Suivi
+- **Owners** book their free audit or an appointment.
+- **Prospective tenants** book a visit of an available unit.
+- **The Beaulieu team** manages sessions, availability, bookings, clients and roles from an admin space, with full history.
 
-Chaque tâche est une issue. Son étape est donnée par un label :
+No code of the portal exists yet. Work starts with the prerequisites (#8), then phase 1 (#9).
 
-| Label | Sens |
+> The metrics, testimonials and contact details on the landing page are placeholders, not real business data.
+
+## Stack
+
+### Current (`beaulieu-demo/`)
+
+| Area | Tool |
 |---|---|
-| `status:todo` | À faire |
-| `status:in-progress` | En cours |
-| `status:review` | PR ouverte, en relecture |
-| `status:blocked` | Bloquée (dire pourquoi dans l'issue) |
+| Framework | Next.js 16.3 (App Router), React 19 |
+| Language | TypeScript 5.7, type checking on at build |
+| Styling | Tailwind CSS 4, `tw-animate-css`, design tokens in `app/globals.css` |
+| UI components | shadcn/ui on Base UI 1.5 (`components/ui/`), Lucide icons |
+| Forms | React Hook Form + Zod |
+| Motion | Framer Motion |
+| Font | Geist (`next/font/google`) |
+| Analytics | `@vercel/analytics` |
+| Package manager | pnpm 9 (pnpm 12 refuses the current lockfile) |
+| Lint | ESLint 9 flat config, `eslint-config-next` |
 
-Une issue fermée est terminée.
+### Planned (see the plan)
 
-Priorité : `priority:high`, `priority:medium`, `priority:low`.
+Supabase in `ca-central-1`: Postgres with Row Level Security, Auth, Storage, Edge Functions and pg_cron. Resend for email. pgTAP for database tests. No online payment for now.
 
-Type : `type:feature`, `type:bug`, `type:chore`, `type:docs`.
+## Repo layout
 
-## Agents IA
+```
+.
+├── beaulieu-demo/            Next.js site
+│   ├── app/                  Routes: / and /contact
+│   ├── components/
+│   │   ├── site-app.tsx      All page sections, navbar, footer, audit modal
+│   │   └── ui/               shadcn components
+│   ├── lib/
+│   │   ├── site-content.ts   Landing copy: stats, services, pricing, FAQ
+│   │   └── modal-context.tsx Shared state for the audit modal
+│   └── public/               Images and icons
+├── .github/workflows/ci.yml  CI
+├── IMPLEMENTATION_PLAN.md    Backend, pages, branding guide, phases
+├── GITHUB_ISSUES_GUIDE.md    How work is tracked (read it before contributing)
+└── README.md
+```
 
-Les règles de suivi pour les agents IA sont dans [`GITHUB_ISSUES_GUIDE.md`](GITHUB_ISSUES_GUIDE.md). À donner à l'agent au début de chaque session.
+## Run it locally
+
+Requires Node.js 20 or later. Use pnpm 9 through `npx` if you do not have it installed.
+
+```bash
+cd beaulieu-demo
+```
+
+```bash
+npx pnpm@9 install
+```
+
+```bash
+npx pnpm@9 dev
+```
+
+Then open http://localhost:3000. No environment variables are needed yet.
+
+### Scripts (in `beaulieu-demo/`)
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Dev server |
+| `pnpm build` | Production build, fails on type errors |
+| `pnpm start` | Serves the production build |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm lint` | ESLint |
+
+`next dev` generates `AGENTS.md` and `CLAUDE.md` in `beaulieu-demo/`. They are committed on purpose.
+
+## How we work
+
+- **Every change starts from an issue.** Read [`GITHUB_ISSUES_GUIDE.md`](GITHUB_ISSUES_GUIDE.md): labels, issue template, branch and commit naming, closing rules. AI agents must read it at the start of every session.
+- **The board** ([The Real World Test project](https://github.com/users/ronduce26-svg/projects/2)) shows the repo's issues and pull requests automatically. The issue is the source of truth.
+- **`main` is protected**: no direct push, no force push, every change goes through a pull request that closes its issue (`Closes #N`).
+- **CI** runs on every pull request: typecheck, lint and build of the site, plus a placeholder for database tests until the first migrations land.
+- **Branches**: `<type>/<issue-number>-<short-slug>`, for example `feature/17-signup-login`.
+- **Language**: code and issues in English, product copy in Québec French (`fr-CA`).
+
+## Docs
+
+- [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): data model, roles, pages, security, branding guide, phases
+- [`GITHUB_ISSUES_GUIDE.md`](GITHUB_ISSUES_GUIDE.md): tracking rules for humans and agents
+- [`beaulieu-demo/README.md`](beaulieu-demo/README.md): notes specific to the site
