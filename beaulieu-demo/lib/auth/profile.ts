@@ -19,11 +19,4 @@ export const getCurrentProfile = cache(async () => {
 
 export type CurrentProfile = NonNullable<Awaited<ReturnType<typeof getCurrentProfile>>>
 
-// Suspended (until its end date, if any) and banned accounts cannot use the app.
-export function isBlocked(profile: Pick<CurrentProfile, 'account_status' | 'status_until'>): boolean {
-  if (profile.account_status === 'banned') return true
-  if (profile.account_status === 'suspended') {
-    return !profile.status_until || new Date(profile.status_until) > new Date()
-  }
-  return false
-}
+export { isBlocked } from './profile-status'
