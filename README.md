@@ -72,7 +72,21 @@ npx pnpm@9 install
 npx pnpm@9 dev
 ```
 
-Then open http://localhost:3000. No environment variables are needed yet.
+Then open http://localhost:3000. The current pages need no environment variables.
+
+### Local Supabase
+
+Requires Docker. The Supabase CLI is a dev dependency, no global install.
+
+```bash
+npx pnpm@9 db:start
+```
+
+```bash
+npx pnpm@9 exec supabase status
+```
+
+Copy `.env.example` to `.env.local` and fill it with `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY` from `supabase status`. Local Studio runs on http://127.0.0.1:54323. Signup confirmation emails land in Mailpit on http://127.0.0.1:54324: email confirmation is on locally, as on the hosted project.
 
 ### Scripts (in `beaulieu-demo/`)
 
@@ -83,6 +97,9 @@ Then open http://localhost:3000. No environment variables are needed yet.
 | `pnpm start` | Serves the production build |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm lint` | ESLint |
+| `pnpm db:start` | Starts local Supabase (Docker) |
+| `pnpm db:stop` | Stops it |
+| `pnpm db:reset` | Recreates the local database from the migrations |
 
 `next dev` generates `AGENTS.md` and `CLAUDE.md` in `beaulieu-demo/`. They are committed on purpose.
 
