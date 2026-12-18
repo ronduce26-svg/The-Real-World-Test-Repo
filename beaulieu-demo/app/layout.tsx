@@ -1,6 +1,7 @@
 import { Geist } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
+import { Toaster } from 'sonner'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { colorScheme: 'dark', themeColor: '#0b1220' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="fr-CA" className="bg-background"><body className={geist.variable}>{children}{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+  return <html lang="fr-CA" className="bg-background"><body className={geist.variable}>{children}<Toaster position="top-left" theme="dark" richColors closeButton duration={4000} visibleToasts={3} />{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }

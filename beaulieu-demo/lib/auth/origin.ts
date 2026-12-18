@@ -1,0 +1,9 @@
+import type { NextRequest } from 'next/server'
+
+// The origin the browser used. request.nextUrl.origin can differ in dev
+// (Next rewrites 127.0.0.1 to localhost), which would drop the session cookies.
+export function requestOrigin(request: NextRequest): string {
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+  const proto = request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(':', '')
+  return host ? `${proto}://${host}` : request.nextUrl.origin
+}
