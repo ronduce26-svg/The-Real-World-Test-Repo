@@ -4,6 +4,10 @@ Repo de travail du projet **The Real World Test**.
 
 Le suivi se fait dans les issues de ce repo. Le tableau GitHub Project "The Real World Test" les affiche automatiquement.
 
+## Contenu
+
+- [`beaulieu-demo/`](beaulieu-demo/) : site démo de Beaulieu Gestion Locative (Next.js).
+
 ## Suivi
 
 Chaque tâche est une issue. Son étape est donnée par un label :
