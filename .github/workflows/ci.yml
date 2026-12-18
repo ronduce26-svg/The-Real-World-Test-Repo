@@ -48,15 +48,28 @@ jobs:
   database:
     name: Database tests (pgTAP)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: beaulieu-demo
     steps:
       - uses: actions/checkout@v4
 
-      # Placeholder until the first migrations land (phase 1).
-      # Then: install the Supabase CLI, `supabase start`, `supabase test db`.
-      - name: Check for database tests
-        run: |
-          if [ -d beaulieu-demo/supabase/tests ]; then
-            echo "Database tests exist but this job is not wired yet. Wire it in the phase 1 issue that adds the first migration."
-            exit 1
-          fi
-          echo "No database tests yet: skipping."
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: beaulieu-demo/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Postgres only: applies every migration in supabase/migrations.
+      - name: Start local database
+        run: pnpm exec supabase db start
+
+      - name: Run pgTAP tests
+        run: pnpm exec supabase test db
