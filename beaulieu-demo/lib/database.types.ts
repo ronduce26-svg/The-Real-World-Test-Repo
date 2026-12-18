@@ -523,7 +523,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "record_login_event":
+{ Args: { "p_email"?: string,"p_event": Database["public"]['Enums']["login_event_kind"],"p_ip"?: unknown,"p_user_agent"?: string,"p_user_id"?: string }; Returns: undefined
+                           }
           }
           Enums: {
             "account_status": "active"|"rejected"|"suspended"|"banned","app_role": "user"|"client"|"staff"|"admin","audience": "owner"|"tenant","booking_source": "web"|"admin","booking_status": "pending"|"confirmed"|"cancelled_by_client"|"cancelled_by_admin"|"cancelled_session"|"attended"|"no_show","email_status": "queued"|"sent"|"failed"|"bounced","exception_kind": "closed"|"extra"|"capacity","location_mode": "on_site"|"phone"|"video","login_event_kind": "login"|"login_failed"|"logout"|"password_reset","occurrence_source": "rule"|"exception"|"manual","occurrence_status": "scheduled"|"full"|"cancelled"|"completed","session_status": "draft"|"published"|"paused"|"archived","unit_status": "available"|"rented"|"off_market"
