@@ -92,6 +92,33 @@ Two pages with fake data, only to prove that roles route correctly:
 shadcn components, toasts at the top left, branding of section 9. No real queries
 except the current profile.
 
+### Step 6. Profile page and account menu (#19)
+
+Every logged-in person, whatever their role, has a profile page and reaches it
+from an account menu on the home page.
+
+- **Account menu on the home page.** For a logged-in visitor, the navbar shows a
+  round profile button instead of the login link: their avatar if they uploaded
+  one, otherwise a placeholder with their initials. Clicking it opens a dropdown
+  with two entries: **Profil** (link to `/compte`) and **Se déconnecter** (the
+  existing logout route, unchanged). Logged-out visitors keep the current navbar.
+- **Profile page `/compte`.** Open to every role (`user`, `client`, `staff`,
+  `admin`). Shows email (read-only), first name, last name, phone and avatar;
+  the person edits their own fields and uploads or removes their avatar.
+- **Avatar storage.** Private bucket `avatars`, files named `<user id>/<uuid>.<ext>`,
+  JPEG, PNG or WebP, 5 MB max. The owner and staff read it, only the owner writes it.
+  The page shows it through a short-lived signed URL.
+
+Checklist:
+
+- [ ] Private `avatars` bucket and its storage policies, with pgTAP tests
+- [ ] Navbar: profile button with avatar or initials placeholder, only when logged in
+- [ ] Dropdown with **Profil** (`/compte`) and **Se déconnecter** (existing route)
+- [ ] `/compte` reachable by every role, redirects to `/connexion?next=/compte` when logged out
+- [ ] Edit first name, last name and phone, with validation and a top-left toast
+- [ ] Upload, replace and remove the avatar; the navbar button updates after the change
+- [ ] Keyboard and screen reader: the menu opens with Enter, closes with Escape, has a label
+
 ## Exit criteria
 
 1. A visitor signs up, confirms the email (local mail catcher) and logs in.
@@ -99,10 +126,13 @@ except the current profile.
 3. The same `user` typing `/admin` lands on `/acces-refuse`.
 4. An admin created by the SQL above logs in and reaches `/admin`.
 5. A user set to `banned` in the SQL editor can no longer log in.
-6. All pgTAP tests pass in CI.
+6. Any logged-in person opens the account menu from the home page, reaches `/compte`,
+   edits their name and uploads an avatar that then shows in the menu.
+7. All pgTAP tests pass in CI.
 
 ## Moved out of phase 1
 
-- **#18** password reset and **#19** account pages (profile, avatar, login history):
-  after phase 1, before bookings.
+- **#18** password reset, and the security page of #19 (password change, login
+  history): after phase 1, before bookings. The profile page itself is back in
+  phase 1 (step 6).
 - Seed data: replaced by the manual admin. pgTAP tests create their own data.
