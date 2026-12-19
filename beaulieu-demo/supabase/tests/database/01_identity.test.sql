@@ -15,6 +15,10 @@ begin
   execute 'set local role anon';
 end $$;
 
+-- Profiles already in the database (local accounts), so counts below only
+-- look at what this file adds.
+select set_config('test.base_profiles', (select count(*) from public.profiles)::text, true);
+
 -- Fixtures, created as the superuser (like the SQL editor).
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@test.local', 'authenticated', 'authenticated', '{"first_name":"Ada","last_name":"Admin"}'),
@@ -29,7 +33,7 @@ select has_table('public', 'profiles', 'profiles exists');
 select has_table('public', 'admin_notes', 'admin_notes exists');
 
 -- 5-7. Profile created on signup
-select is((select count(*)::int from public.profiles), 4, 'a profile is created for each new user');
+select is((select count(*)::int from public.profiles), current_setting('test.base_profiles')::int + 4, 'a profile is created for each new user');
 select results_eq(
   $$ select role::text, account_status::text, first_name from public.profiles where id = '00000000-0000-0000-0000-00000000000c' $$,
   $$ values ('user', 'active', 'Ulysse') $$,
@@ -79,7 +83,7 @@ reset role;
 
 -- 20-23. Staff
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
-select is((select count(*)::int from public.profiles), 4, 'staff sees every profile');
+select is((select count(*)::int from public.profiles), current_setting('test.base_profiles')::int + 4, 'staff sees every profile');
 select lives_ok(
   $$ insert into public.admin_notes (user_id, author_id, body) values ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b', 'Called back') $$,
   'staff can write an admin note');

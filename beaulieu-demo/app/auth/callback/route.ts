@@ -5,6 +5,7 @@ import { recordLoginEvent } from '@/lib/auth/history'
 import { isBlocked } from '@/lib/auth/profile'
 import { landingFor, safeNext } from '@/lib/auth/redirects'
 import { requestOrigin } from '@/lib/auth/origin'
+import { isAccountBlockedError } from '@/lib/auth/claims'
 
 // Target of the links in Supabase emails (signup confirmation for now).
 // Handles both forms: ?code= (PKCE, default template) and ?token_hash=&type=.
@@ -17,14 +18,15 @@ export async function GET(request: NextRequest) {
   const to = (path: string) => NextResponse.redirect(new URL(path, requestOrigin(request)))
 
   const supabase = await createClient()
-  let ok = false
+  let error: { status?: number; message?: string } | null = { message: 'missing' }
   if (code) {
-    ok = !(await supabase.auth.exchangeCodeForSession(code)).error
+    error = (await supabase.auth.exchangeCodeForSession(code)).error
   } else if (tokenHash && type) {
-    ok = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error
+    error = (await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error
   }
 
-  if (!ok) return to('/connexion?erreur=lien')
+  if (isAccountBlockedError(error)) return to('/compte-suspendu')
+  if (error) return to('/connexion?erreur=lien')
 
   const { data } = await supabase.auth.getUser()
   if (!data.user) return to('/connexion?confirme=1')

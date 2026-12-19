@@ -335,6 +335,16 @@
     //   "inactivity_timeout": "8h"
     // },
 
+    // Custom Access Token Hook (issue #15): adds app_role and account_status to
+    // every access token and refuses blocked accounts. On the hosted project,
+    // enable it in Authentication > Hooks (see README).
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/custom_access_token_hook"
+      }
+    },
+
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {
     //   "before_user_created": {

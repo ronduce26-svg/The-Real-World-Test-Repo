@@ -88,6 +88,8 @@ npx pnpm@9 exec supabase status
 
 Copy `.env.example` to `.env.local` and fill it with `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY` from `supabase status`. Local Studio runs on http://127.0.0.1:54323. Signup confirmation emails land in Mailpit on http://127.0.0.1:54324: email confirmation is on locally, as on the hosted project.
 
+The Custom Access Token Hook (`public.custom_access_token_hook`) is enabled locally by `supabase/config.jsonc`. On the hosted project it must be turned on once by hand: Supabase dashboard, **Authentication > Hooks**, add a **Customize Access Token (JWT) Claims** hook, type **Postgres**, schema `public`, function `custom_access_token_hook`. Until then the app still works: the proxy falls back to reading `profiles`. A role change shows in the token at the next sign-in or refresh (one hour at most); blocked accounts are refused at sign-in and at the next refresh.
+
 ### Scripts (in `beaulieu-demo/`)
 
 | Command | What it does |

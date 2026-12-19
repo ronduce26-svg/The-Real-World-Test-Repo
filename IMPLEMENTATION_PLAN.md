@@ -26,6 +26,8 @@ Ce document décrit comment ajouter au site démo (`beaulieu-demo/`) un backend 
 | D5 | Le rôle et le statut du compte vivent dans `profiles`, sont copiés dans le JWT par un Auth Hook, et toutes les règles RLS lisent le JWT. | Évite une requête par vérification et garde les règles simples. |
 
 > **État au 19 décembre 2026 (D5).** L'Auth Hook n'est pas encore en place (#15). En attendant, les règles RLS appellent `private.current_app_role()`, `private.is_admin()` et `private.is_staff()`, qui lisent `profiles` (comptes actifs seulement). Le comportement est correct, seul le coût d'une lecture par vérification reste. Quand le hook arrive, seules ces trois fonctions changent.
+>
+> **D5 révisée avec #15.** Le hook est en place (`public.custom_access_token_hook`) : il ajoute `app_role` et `account_status` au jeton et refuse le jeton d'un compte banni ou suspendu. Le proxy lit ces claims, sans requête. En revanche, **les règles RLS continuent de lire `profiles`**, contrairement au texte d'origine de D5 : un claim reste valide jusqu'à l'expiration du jeton (1 h), donc un admin rétrogradé ou banni garderait ses droits d'écriture pendant ce temps. Lire `profiles` coûte une lecture par clé primaire par requête, négligeable à notre volume, et la révocation est immédiate. Les pages serveur relisent aussi `profiles`. Conséquence : après une promotion, la personne doit se reconnecter pour entrer dans `/admin`.
 | D6 | Fuseau `America/Toronto`, langue `fr-CA`, monnaie CAD. Les dates sont stockées en `timestamptz` (UTC) et affichées en heure locale. | Marché québécois. |
 | D7 | Région Supabase `ca-central-1`. | Loi 25 : garder les données personnelles au Canada. Ce choix est figé dès la création des tables. |
 | D8 | Emails transactionnels par Resend (SMTP de Supabase Auth + envoi depuis une Edge Function). | Le service email intégré de Supabase est limité à quelques messages par heure. |
@@ -227,7 +229,7 @@ Limites : 5 Mo par image, formats JPEG, PNG, WebP. Les noms de fichiers sont gé
 | `close-past-occurrences` | pg_cron chaque heure | Passe les créneaux passés en `completed`, marque les réservations non pointées pour action admin |
 | `purge-history` | pg_cron chaque semaine | Applique les durées de conservation |
 | `export-report` | Action admin | Génère un CSV dans `exports` et renvoie une URL signée |
-| `auth-custom-claims` | Auth Hook Supabase | Copie `role` et `account_status` dans le JWT, refuse le jeton si `suspended` ou `banned` |
+| `auth-custom-claims` | Auth Hook Supabase | Copie `role` et `account_status` dans le JWT, refuse le jeton si `suspended` ou `banned`. **Fait** (#15) en fonction Postgres `public.custom_access_token_hook`, pas en Edge Function : plus simple, testée en pgTAP. À activer à la main sur le projet hébergé (README). |
 
 Chaque email contient un lien vers la page concernée (`/espace/reservations/BL-7K3F9Q`) et un fichier `.ics` pour l'ajouter au calendrier.
 
@@ -450,7 +452,7 @@ Chaque phase se termine quand : les migrations sont appliquées en environnement
 Critères de sortie de `PHASE_1_AUTH_PROFILES.md` : 1 à 7 vérifiés (Playwright : 10, 20 et 35 contrôles ; pgTAP en CI), le 1 en local seulement tant que Resend manque.
 
 Reste ouvert, sans bloquer la phase 2 :
-- #15 Auth Hook (D5). À faire avant la phase 3, quand les règles de réservation multiplient les vérifications de rôle.
+- #15 Auth Hook (D5). À faire avant la phase 3, quand les règles de réservation multiplient les vérifications de rôle. **Fait le 19 décembre 2026** (voir D5 révisée).
 - #21 Tableaux de bord maquettes : `/espace` et `/admin` affichent pour l'instant une page provisoire (nom, rôle, déconnexion). Les vrais tableaux de bord arrivent en phases 3 et 6.
 - #22 Premier admin créé à la main et contrôle de sortie formel sur le projet hébergé.
 - #38 Tous les champs du profil sur `/compte`.
@@ -480,7 +482,7 @@ Reprendre ce qui existe dans `Ducev1` (`feature/4-rental-saas`) : migrations `pr
 ### Phase 3 : réservations et espace client (5 à 7 jours)
 
 - Tables : `bookings`, `booking_events`, `waitlist_entries` (*déjà créées en phase 1, D11, ainsi que `booking_notes` et le trigger `user` vers `client`*)
-- Faire l'Auth Hook (#15) avant d'écrire les fonctions de réservation
+- Faire l'Auth Hook (#15) avant d'écrire les fonctions de réservation (*fait*)
 - Fonctions `book_occurrence`, `cancel_booking`, `cancel_occurrence` ; trigger `user` vers `client`
 - Parcours `/reserver/[sessionSlug]` avec inscription intégrée, page de confirmation
 - Espace client : tableau de bord, liste, détail, annulation, changement de créneau, liste d'attente
