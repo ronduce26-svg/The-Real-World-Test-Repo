@@ -100,24 +100,28 @@ from an account menu on the home page.
 - **Account menu on the home page.** For a logged-in visitor, the navbar shows a
   round profile button instead of the login link: their avatar if they uploaded
   one, otherwise a placeholder with their initials. Clicking it opens a dropdown
-  with two entries: **Profil** (link to `/compte`) and **Se déconnecter** (the
-  existing logout route, unchanged). Logged-out visitors keep the current navbar.
+  with three entries: **Tableau de bord** (`/espace` for `user` and `client`,
+  `/admin` for `staff` and `admin`), **Profil** (link to `/compte`) and
+  **Se déconnecter** (the existing logout route, unchanged). Logged-out visitors
+  keep the current navbar. The same menu sits in the header of `/espace`,
+  `/admin` and `/compte`.
 - **Profile page `/compte`.** Open to every role (`user`, `client`, `staff`,
   `admin`). Shows email (read-only), first name, last name, phone and avatar;
   the person edits their own fields and uploads or removes their avatar.
 - **Avatar storage.** Private bucket `avatars`, files named `<user id>/<uuid>.<ext>`,
-  JPEG, PNG or WebP, 5 MB max. The owner and staff read it, only the owner writes it.
+  JPEG, PNG or WebP, 5 MB max. A `user` or `client` reads only their own picture;
+  `staff` and `admin` read every picture. Only the owner writes it.
   The page shows it through a short-lived signed URL.
 
 Checklist:
 
-- [ ] Private `avatars` bucket and its storage policies, with pgTAP tests
-- [ ] Navbar: profile button with avatar or initials placeholder, only when logged in
-- [ ] Dropdown with **Profil** (`/compte`) and **Se déconnecter** (existing route)
-- [ ] `/compte` reachable by every role, redirects to `/connexion?next=/compte` when logged out
-- [ ] Edit first name, last name and phone, with validation and a top-left toast
-- [ ] Upload, replace and remove the avatar; the navbar button updates after the change
-- [ ] Keyboard and screen reader: the menu opens with Enter, closes with Escape, has a label
+- [x] Private `avatars` bucket and its storage policies, with pgTAP tests
+- [x] Navbar: profile button with avatar or initials placeholder, only when logged in
+- [x] Dropdown with **Tableau de bord** (by role), **Profil** (`/compte`) and **Se déconnecter** (existing route)
+- [x] `/compte` reachable by every role, redirects to `/connexion?next=/compte` when logged out
+- [x] Edit first name, last name and phone, with validation and a top-left toast
+- [x] Upload, replace and remove the avatar; the navbar button updates after the change
+- [x] Keyboard and screen reader: the menu opens with Enter, closes with Escape, has a label
 
 ## Exit criteria
 
