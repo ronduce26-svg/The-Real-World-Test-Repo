@@ -12,7 +12,7 @@ const roleLabels: Record<CurrentProfile['role'], string> = {
 export function AreaPlaceholder({ profile, eyebrow, title }: { profile: CurrentProfile; eyebrow: string; title: string }) {
   const name = [profile.first_name, profile.last_name].filter(Boolean).join(' ') || profile.email
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-4 py-16">
+    <main className="mx-auto flex max-w-3xl flex-col px-4 py-16">
       <p className="text-sm font-semibold uppercase tracking-[.18em] text-accent">{eyebrow}</p>
       <h1 className="mt-3 text-4xl font-bold tracking-tight">{title}</h1>
       <div className="glass mt-8 rounded-2xl p-6">
