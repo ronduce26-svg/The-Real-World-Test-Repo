@@ -1,6 +1,6 @@
 # Plan d'implémentation : backend et espaces Beaulieu Gestion Locative
 
-Statut : plan, rien n'est codé. Issue de suivi : #6.
+Statut : **phase 1 terminée** (19 décembre 2026, voir le bilan en section 11). Phases 2 à 7 : à faire. Issue de suivi : #6 ; phase 1 : #9.
 
 Ce document décrit comment ajouter au site démo (`beaulieu-demo/`) un backend Supabase, des comptes, des sessions réservables, un espace client et un espace admin. Il sert de référence pour toutes les phases. Toute décision qui le contredit passe d'abord par une mise à jour de ce fichier.
 
@@ -24,11 +24,15 @@ Ce document décrit comment ajouter au site démo (`beaulieu-demo/`) un backend 
 | D3 | Une **session** est une offre (titre, prix, lieu, places). Ses **créneaux** (occurrences datées) sont générés à partir de règles de disponibilité et d'exceptions. On réserve un créneau, pas une session. | C'est la seule façon de gérer "active du 1er au 30 juin" comme "en continu" avec le même code. |
 | D4 | Réserver exige un compte. L'inscription se fait dans le parcours de réservation, sans quitter la page. | Le brief impose le passage `user` à `client` à la première réservation. |
 | D5 | Le rôle et le statut du compte vivent dans `profiles`, sont copiés dans le JWT par un Auth Hook, et toutes les règles RLS lisent le JWT. | Évite une requête par vérification et garde les règles simples. |
+
+> **État au 19 décembre 2026 (D5).** L'Auth Hook n'est pas encore en place (#15). En attendant, les règles RLS appellent `private.current_app_role()`, `private.is_admin()` et `private.is_staff()`, qui lisent `profiles` (comptes actifs seulement). Le comportement est correct, seul le coût d'une lecture par vérification reste. Quand le hook arrive, seules ces trois fonctions changent.
 | D6 | Fuseau `America/Toronto`, langue `fr-CA`, monnaie CAD. Les dates sont stockées en `timestamptz` (UTC) et affichées en heure locale. | Marché québécois. |
 | D7 | Région Supabase `ca-central-1`. | Loi 25 : garder les données personnelles au Canada. Ce choix est figé dès la création des tables. |
 | D8 | Emails transactionnels par Resend (SMTP de Supabase Auth + envoi depuis une Edge Function). | Le service email intégré de Supabase est limité à quelques messages par heure. |
 | D9 | Pas de paiement en ligne. Les prix sont affichés et enregistrés sur la réservation (instantané), sans encaissement. | Demande explicite. Stripe est listé en amélioration (section 12). |
 | D10 | Code réutilisable : la branche `feature/4-rental-saas` du repo `Ducev1` contient déjà une phase "auth, profils, rôles, RLS, avatar" fonctionnelle. La phase 1 commence par la reprendre et l'adapter plutôt que la réécrire. | Plusieurs jours de travail déjà faits et testés. |
+| D11 | (Ajoutée en phase 1) Toutes les tables du plan sont créées dès la phase 1, avec leur RLS et leurs tests. Les phases 2 à 6 n'ajoutent que les fonctions, pages et tâches. | Décision du 18 décembre 2026 (`PHASE_1_AUTH_PROFILES.md`) : le schéma complet est testé une fois, tôt. |
+| D12 | (Ajoutée en phase 1) Après connexion : `/espace` pour `user` et `client`, `/admin` pour `staff` et `admin`. Le menu de compte (photo ou initiales) propose Tableau de bord, Profil et Se déconnecter. | Une seule entrée vers son espace, quel que soit le rôle. |
 
 Hypothèses à confirmer (non bloquantes pour la phase 1) :
 - H1. Les audits se font par téléphone, en visio ou sur place. Les visites se font toujours à l'adresse du logement.
@@ -86,6 +90,8 @@ Conventions : clés `uuid`, colonnes `created_at` et `updated_at` sur chaque tab
 **`profiles`** (1 ligne par utilisateur Supabase)
 `id` (= `auth.users.id`), `email`, `first_name`, `last_name`, `phone`, `avatar_path`, `role`, `account_status`, `status_reason`, `status_until`, `audience` (`owner`, `tenant` ou les deux, déduit des réservations), `units_owned` (propriétaires, facultatif), `marketing_consent`, `consent_at`, `last_login_at`, `deleted_at`.
 
+Créée en phase 1 (migration `20261218000001`). Ajouts : `avatar_path` doit pointer dans le dossier de l'utilisateur (`20261218000006`) ; `consent_at` et `marketing_consent` sont remplis à l'inscription (`20261218000005`). La page `/compte` n'affiche encore que nom, prénom, téléphone, courriel et photo : les autres champs sont l'objet de #38.
+
 **`admin_notes`** : notes internes sur un utilisateur (`user_id`, `author_id`, `body`). Jamais visibles par l'utilisateur.
 
 ### 3.2 Biens (minimal, pour les visites)
@@ -105,7 +111,7 @@ Assez pour qu'une visite pointe vers un logement précis avec son adresse. La ge
 - Base : `slug`, `session_type_id`, `title`, `summary`, `description` (markdown), `cover_path`, `status` (`draft`, `published`, `paused`, `archived`)
 - Capacité : `max_slots` (places par créneau), `min_slots` (facultatif : en dessous, le créneau peut être annulé), `max_bookings_per_user` (par défaut 1 réservation active)
 - Prix : `price_cents`, `currency` (`CAD`), `pricing_note` (ex. "Gratuit, sans engagement")
-- Lieu : `location_mode` (`on_site`, `phone`, `video`), `property_id` ou `unit_id` (visites), `location_label`, `address`, `video_url` (envoyé seulement après confirmation)
+- Lieu : `location_mode` (`on_site`, `phone`, `video`), `property_id` ou `unit_id` (visites), `location_label`, `address`, `video_url` (envoyé seulement après confirmation). *Phase 1 : `video_url` n'est pas créé sur `sessions`, car une colonne de cette table est lisible par le public. Son emplacement sera décidé en phase 3.*
 - Période : `active_from` (date), `active_until` (date, vide = en continu)
 - Règles de réservation : `booking_opens_hours_before` (fenêtre max, ex. 720 h = 30 jours), `booking_closes_hours_before` (délai min, ex. 12 h), `cancel_deadline_hours` (le client ne peut plus annuler lui-même après)
 - Annulation de la session entière : `cancelled_at`, `cancelled_by`, `cancel_reason`
@@ -133,7 +139,7 @@ Génération : une fonction SQL `generate_occurrences(session_id, from, to)` cr�
 - `status` : `pending` (attente de confirmation si le type l'exige), `confirmed`, `cancelled_by_client`, `cancelled_by_admin`, `cancelled_session` (créneau annulé), `attended`, `no_show`
 - `price_cents_snapshot`, `currency` (prix au moment de la réservation)
 - `answers` (jsonb : réponses au mini-questionnaire, ex. nombre d'unités, revenu, date d'emménagement)
-- `client_note`, `internal_note`
+- `client_note`, `internal_note` (*phase 1 : remplacé par la table `booking_notes`, lisible par l'équipe seulement, pour qu'un client ne puisse jamais lire une note interne*)
 - `confirmed_at`, `cancelled_at`, `cancelled_by`, `cancel_reason`, `attended_at`
 - `source` (`web`, `admin`)
 
@@ -160,6 +166,8 @@ Demandé : connexions, sessions, réservations. Proposé en plus : changements d
 | `settings_events` (proposé) | Changement de paramètres | Trigger sur `settings` |
 
 Format commun des tables d'événements : `id`, `entity_id`, `actor_id` (null si système), `action`, `before` (jsonb), `after` (jsonb), `reason`, `created_at`. Elles sont en **ajout seul** : aucune mise à jour ni suppression, même par un admin (révoqué en base).
+
+État phase 1 : toutes ces tables existent (`20261218000004`), en ajout seul, avec leurs triggers. `login_events` est alimentée par `record_login_event` (appelable seulement côté serveur) à chaque connexion, échec et déconnexion. `email_log` attend la phase 5.
 
 Conservation (Loi 25) : historiques de connexion 12 mois, autres historiques 36 mois, puis purge par tâche planifiée. Durées à valider.
 
@@ -192,13 +200,15 @@ Conservation (Loi 25) : historiques de connexion 12 mois, autres historiques 36 
 - Protection de l'inscription : captcha (Cloudflare Turnstile, intégré à Supabase Auth) et limite de tentatives.
 - Tests pgTAP sur chaque règle, dont : un client ne peut pas lire la réservation d'un autre ; un `user` ne peut pas se mettre `admin` ; un compte banni ne peut pas réserver ; deux réservations simultanées sur la dernière place, une seule passe.
 
+État phase 1 : RLS active sur les 22 tables ; protection de `role` et `account_status` par trigger (un admin ne peut pas se rétrograder ni se bannir lui-même) ; 87 tests pgTAP lancés par la CI. Restent à faire : captcha et limite de tentatives (phase 7), protection contre les mots de passe compromis (signalée par le conseiller Supabase, phase 7), tests de réservation concurrente (phase 3, avec `book_occurrence`).
+
 ---
 
 ## 5. Stockage (Supabase Storage)
 
 | Bucket | Accès | Contenu |
 |---|---|---|
-| `avatars` | Privé, URL signées | Photo de profil. Visible par son propriétaire et l'équipe. |
+| `avatars` | Privé, URL signées | Photo de profil. Visible par son propriétaire et l'équipe. **Créé en phase 1** (`20261218000006`) : dossier `<user id>/`, seul le propriétaire écrit, `staff` et `admin` lisent tout. |
 | `session-media` | Public en lecture, écriture admin | Images de couverture des sessions |
 | `unit-photos` | Public en lecture, écriture admin | Photos des logements |
 | `exports` | Privé | Exports CSV des rapports, supprimés après 7 jours |
@@ -245,13 +255,15 @@ Règle générale : tout ce qui concerne un objet précis a **sa propre page ave
 
 | Route | Contenu |
 |---|---|
-| `/inscription` | Prénom, nom, courriel, mot de passe, consentement. Lien magique en option. |
-| `/connexion` | Courriel et mot de passe, ou lien magique |
-| `/deconnexion` | Route serveur : déconnecte, enregistre l'événement, redirige vers `/` avec un toast |
-| `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Réinitialisation |
-| `/verifier-courriel` | Page d'attente après inscription |
-| `/compte` | Profil : identité, téléphone, avatar |
-| `/compte/securite` | Mot de passe, sessions de connexion actives, historique de connexions récentes |
+| `/inscription` | Prénom, nom, courriel, mot de passe, consentement. Lien magique en option. **Fait** (#17), sauf le lien magique (#18). |
+| `/connexion` | Courriel et mot de passe, ou lien magique. **Fait** (#17), sauf le lien magique (#18). |
+| `/deconnexion` | Route serveur : déconnecte, enregistre l'événement, redirige vers `/` avec un toast. **Fait** (#17) : redirige vers `/connexion?deconnecte=1`, où le toast s'affiche. |
+| `/auth/callback` | (Ajoutée) Route serveur qui valide le lien de confirmation du courriel, ouvre la session et redirige selon le rôle. **Fait** (#17). |
+| `/mot-de-passe-oublie`, `/reinitialiser-mot-de-passe` | Réinitialisation. *Reportée* (#18). |
+| `/verifier-courriel` | Page d'attente après inscription. **Fait** (#17). |
+| `/compte` | Profil : identité, téléphone, avatar. **Fait** (#19), pour tous les rôles. Tous les champs du profil : #38. |
+| Menu de compte | (Ajouté) Photo ou initiales dans la barre du site et en tête de `/espace`, `/admin`, `/compte` ; entrées Tableau de bord (selon le rôle), Profil, Se déconnecter. **Fait** (#19). |
+| `/compte/securite` | Mot de passe, sessions de connexion actives, historique de connexions récentes. *Reportée* (#32) ; les connexions sont déjà enregistrées. |
 | `/compte/notifications` | Préférences de courriel |
 | `/compte/donnees` | Télécharger ses données, demander la suppression du compte (Loi 25) |
 
@@ -292,11 +304,13 @@ Un `user` sans réservation qui ouvre `/espace` voit un état vide qui l'oriente
 
 ### 7.5 Pages système
 
-`/acces-refuse` (rôle insuffisant), `/compte-suspendu` (avec la date de fin si connue), `/maintenance`, page 404 et page d'erreur à l'image de la marque.
+`/acces-refuse` (rôle insuffisant), `/compte-suspendu` (avec la date de fin si connue), `/maintenance`, page 404 et page d'erreur à l'image de la marque. **Toutes faites** (#20). `/maintenance` existe mais n'est pas encore branchée sur le paramètre `settings` (phase 6).
 
 ### 7.6 Protection des routes
 
 Le middleware (`proxy.ts` sur Next 16) rafraîchit la session Supabase et redirige : non connecté vers `/connexion?next=…`, rôle insuffisant vers `/acces-refuse`, compte suspendu ou banni vers `/compte-suspendu`. Chaque page serveur revérifie le rôle : le middleware n'est pas une sécurité suffisante, la RLS reste la vraie barrière.
+
+**Fait** (#13, #20) : `proxy.ts` couvre `/admin` (staff et admin), `/espace` et `/compte` (tous les connectés) ; `requireProfile` et `requireStaff` revérifient dans les layouts et pages. Le paramètre `next` n'accepte que des chemins internes.
 
 ---
 
@@ -384,6 +398,7 @@ beaulieu-demo/
     espace/              espace client
     admin/               espace admin (layout avec sidebar)
     api/                 routes serveur (déconnexion, journal de connexion)
+                         phase 1 : pas de dossier api/ ; routes dans deconnexion/ et auth/callback/
   components/
     ui/                  shadcn
     booking/             sélecteur de créneau, récapitulatif
@@ -403,6 +418,8 @@ beaulieu-demo/
 
 Types TypeScript générés depuis la base (`supabase gen types`) et commités.
 
+État phase 1 : `lib/database.types.ts` généré (`pnpm db:types`). Clients dans `lib/supabase/` (`client`, `server`, `admin`, `proxy`, `env`) ; garde, profil, redirections et historique dans `lib/auth/`. Pas encore de `seed.sql` ni de `functions/` : ils arrivent avec les phases 2 et 5.
+
 ---
 
 ## 11. Phases
@@ -411,12 +428,37 @@ Chaque phase se termine quand : les migrations sont appliquées en environnement
 
 ### Préalables (avant la phase 1)
 
-- Créer le projet Supabase en `ca-central-1` (D7).
-- Configurer Resend comme SMTP de Supabase Auth (D8) avec un domaine vérifié.
-- Corriger les erreurs TypeScript du site (#4) et réactiver le contrôle des types au build : on ne construit pas un backend sur un build qui ignore les erreurs.
-- Mettre en place une CI GitHub Actions : typecheck, lint, build, tests pgTAP.
+- [x] Créer le projet Supabase en `ca-central-1` (D7). Fait : `beaulieu-gestion`.
+- [ ] Configurer Resend comme SMTP de Supabase Auth (D8) avec un domaine vérifié. **Pas fait** (#11) : il faut un domaine. D'ici là, les inscriptions en production passent par le service intégré de Supabase, limité à quelques courriels par heure.
+- [x] Corriger les erreurs TypeScript du site (#4) et réactiver le contrôle des types au build : on ne construit pas un backend sur un build qui ignore les erreurs.
+- [x] Mettre en place une CI GitHub Actions : typecheck, lint, build, tests pgTAP. Fait (#12) ; reste à rendre les deux contrôles obligatoires dans la règle de protection de `main` (étape manuelle).
 
-### Phase 1 : socle Supabase, comptes et rôles (4 à 6 jours)
+### Phase 1 : socle Supabase, comptes et rôles (4 à 6 jours) : TERMINÉE
+
+**Bilan au 19 décembre 2026.** Faite en 2 jours, PR #28 à #37, selon `PHASE_1_AUTH_PROFILES.md`.
+
+| Livré | Issue, PR |
+|---|---|
+| Supabase local (CLI, `config.jsonc`, scripts `db:*`) et projet hébergé synchronisé (6 migrations) | #10, #29 |
+| Toutes les tables du plan (22), RLS partout, fonctions de rôle, triggers de protection, historiques en ajout seul | #14, #16, #30, #31 |
+| Clients Supabase et rafraîchissement de session (`proxy.ts`) | #13, #34 |
+| Inscription avec consentement, confirmation du courriel, connexion, déconnexion, journal de connexion | #17, #35 |
+| Garde des rôles, `/acces-refuse`, `/compte-suspendu`, `/maintenance`, 404, page d'erreur | #20, #36 |
+| `/compte`, photo de profil (bucket `avatars`), menu de compte | #19, #37 |
+| CI : typecheck, lint, build, 87 tests pgTAP | #12 |
+
+Critères de sortie de `PHASE_1_AUTH_PROFILES.md` : 1 à 7 vérifiés (Playwright : 10, 20 et 35 contrôles ; pgTAP en CI), le 1 en local seulement tant que Resend manque.
+
+Reste ouvert, sans bloquer la phase 2 :
+- #15 Auth Hook (D5). À faire avant la phase 3, quand les règles de réservation multiplient les vérifications de rôle.
+- #21 Tableaux de bord maquettes : `/espace` et `/admin` affichent pour l'instant une page provisoire (nom, rôle, déconnexion). Les vrais tableaux de bord arrivent en phases 3 et 6.
+- #22 Premier admin créé à la main et contrôle de sortie formel sur le projet hébergé.
+- #38 Tous les champs du profil sur `/compte`.
+- Reportés hors phase 1 : #18 réinitialisation du mot de passe et lien magique, #32 page Sécurité (dont l'historique de connexion visible).
+- Étapes manuelles : #11 Resend, contrôles CI obligatoires, URL du site et de `/auth/callback` dans Supabase, variables d'environnement Vercel.
+
+Écarts avec le texte d'origine ci-dessous : l'historique de connexion est enregistré mais pas encore visible par l'utilisateur (#32) ; la sidebar admin n'existe pas encore (phase 4) ; pas de page mot de passe (#18).
+
 
 > **Remplacée par [`PHASE_1_AUTH_PROFILES.md`](PHASE_1_AUTH_PROFILES.md).** Nouvel ordre : toutes les tables, puis inscription et connexion, puis rôles (premier admin créé à la main), puis tableaux de bord maquettes admin et client. Les tables listées dans les phases 2 à 6 sont donc créées dès la phase 1 ; ces phases n'ajoutent plus que les fonctions, les pages et les tâches. Le texte ci-dessous est conservé pour mémoire.
 
@@ -429,7 +471,7 @@ Reprendre ce qui existe dans `Ducev1` (`feature/4-rental-saas`) : migrations `pr
 
 ### Phase 2 : sessions, types et disponibilités (5 à 7 jours)
 
-- Tables : `session_types`, `sessions`, `availability_rules`, `availability_exceptions`, `session_occurrences`, `session_events`, `properties`, `units`, `unit_photos`
+- Tables : `session_types`, `sessions`, `availability_rules`, `availability_exceptions`, `session_occurrences`, `session_events`, `properties`, `units`, `unit_photos` (*déjà créées en phase 1, D11*)
 - Fonction `generate_occurrences` et tâche nocturne
 - Pages admin : types de session, sessions (liste, création, fiche, édition), disponibilités avec aperçu, biens
 - Pages publiques : `/rendez-vous`, `/visites`, `/visites/[unitSlug]`, `/sessions/[sessionSlug]`
@@ -437,7 +479,8 @@ Reprendre ce qui existe dans `Ducev1` (`feature/4-rental-saas`) : migrations `pr
 
 ### Phase 3 : réservations et espace client (5 à 7 jours)
 
-- Tables : `bookings`, `booking_events`, `waitlist_entries`
+- Tables : `bookings`, `booking_events`, `waitlist_entries` (*déjà créées en phase 1, D11, ainsi que `booking_notes` et le trigger `user` vers `client`*)
+- Faire l'Auth Hook (#15) avant d'écrire les fonctions de réservation
 - Fonctions `book_occurrence`, `cancel_booking`, `cancel_occurrence` ; trigger `user` vers `client`
 - Parcours `/reserver/[sessionSlug]` avec inscription intégrée, page de confirmation
 - Espace client : tableau de bord, liste, détail, annulation, changement de créneau, liste d'attente
@@ -453,7 +496,8 @@ Reprendre ce qui existe dans `Ducev1` (`feature/4-rental-saas`) : migrations `pr
 
 ### Phase 5 : courriels et rappels (2 à 3 jours)
 
-- Edge Functions `send-email`, `send-reminders`, `close-past-occurrences` ; table `email_log`
+- Edge Functions `send-email`, `send-reminders`, `close-past-occurrences` ; table `email_log` (*déjà créée en phase 1*)
+- Prérequis : Resend configuré (#11)
 - Modèles de courriels à la charte, fichiers `.ics`
 - **Sortie** : chaque événement de la section 6 envoie le bon courriel ; un rappel part 24 h avant ; aucun courriel en double si la tâche tourne deux fois.
 
@@ -467,6 +511,7 @@ Reprendre ce qui existe dans `Ducev1` (`feature/4-rental-saas`) : migrations `pr
 
 - Revue de toutes les règles RLS, tests d'intrusion simples (un client essaie de lire ou modifier ce qui n'est pas à lui)
 - Captcha, limites de tentatives, en-têtes de sécurité, pages légales relues
+- Activer la protection contre les mots de passe compromis (Supabase Auth)
 - Remplacement des chiffres, témoignages et coordonnées fictifs de la landing par des données réelles
 - Sentry pour les erreurs, sauvegardes Supabase activées
 - **Sortie** : liste de contrôle de mise en ligne entièrement cochée.
@@ -506,7 +551,7 @@ Par ordre de valeur estimée :
 
 À trancher avant la phase indiquée. Chaque réponse est ajoutée dans ce fichier.
 
-1. (Phase 1) Rôle `staff` : on le garde ?
+1. (Phase 1) Rôle `staff` : on le garde ? **Réponse : oui.** Il est créé, accède à `/admin`, lit toutes les photos de profil et écrit sur sessions, créneaux et réservations, sans toucher aux rôles, statuts ni paramètres.
 2. (Phase 2) Les visites sont-elles collectives ou individuelles ? Combien de places par défaut ?
 3. (Phase 2) Les audits se font-ils sur place, par téléphone, en visio, ou au choix du propriétaire ?
 4. (Phase 3) Une réservation est-elle confirmée automatiquement, ou faut-il une validation par l'équipe (par type de session) ?
