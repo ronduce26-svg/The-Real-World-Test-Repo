@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { recordLoginEvent } from '@/lib/auth/history'
 import { isBlocked } from '@/lib/auth/profile'
 import { landingFor, safeNext } from '@/lib/auth/redirects'
+import { isAccountBlockedError } from '@/lib/auth/claims'
 
 export type FormState = {
   error?: string
@@ -29,6 +30,11 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data)
+  // Right password, but the hook refused the token: banned or suspended.
+  if (isAccountBlockedError(error)) {
+    await recordLoginEvent('login_failed', { email })
+    redirect('/compte-suspendu')
+  }
   if (error || !data.user) {
     await recordLoginEvent('login_failed', { email })
     if (error?.code === 'email_not_confirmed') {

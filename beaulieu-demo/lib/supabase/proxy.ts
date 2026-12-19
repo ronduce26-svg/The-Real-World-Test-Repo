@@ -25,9 +25,10 @@ export async function updateSession(request: NextRequest) {
 
   // Nothing between createServerClient and this call: it triggers the refresh.
   const { data } = await supabase.auth.getClaims()
-  const userId = (data?.claims?.sub as string | undefined) ?? null
+  const claims = (data?.claims ?? null) as Record<string, unknown> | null
+  const userId = (claims?.sub as string | undefined) ?? null
 
-  return { response, supabase, userId }
+  return { response, supabase, userId, claims }
 }
 
 // A redirect that keeps the refreshed session cookies.

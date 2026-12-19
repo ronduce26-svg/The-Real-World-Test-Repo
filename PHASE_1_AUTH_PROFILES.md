@@ -67,7 +67,9 @@ Real signups on Vercel need Resend (#11) first.
 ### Step 4. Roles (#15, #20, #22)
 
 - **#15**: Auth Hook that copies `role` and `account_status` into the JWT and refuses a
-  token to suspended or banned accounts.
+  token to suspended or banned accounts. **Done**: claims `app_role` and
+  `account_status`, read by the proxy. RLS keeps reading `profiles` (see D5 in the
+  plan). After promoting someone, they must sign in again to reach `/admin`.
 - **#20**: `proxy.ts` and a server-side guard redirect by role: not logged in to
   `/connexion?next=…`, wrong role to `/acces-refuse`, suspended or banned to
   `/compte-suspendu`.

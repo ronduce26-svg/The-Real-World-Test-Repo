@@ -523,7 +523,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "record_login_event":
+            "custom_access_token_hook":
+{ Args: { "event": Json }; Returns: Json
+                           },
+"record_login_event":
 { Args: { "p_email"?: string,"p_event": Database["public"]['Enums']["login_event_kind"],"p_ip"?: unknown,"p_user_agent"?: string,"p_user_id"?: string }; Returns: undefined
                            }
           }
